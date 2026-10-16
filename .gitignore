@@ -1,0 +1,23 @@
+# Local planning and agent state
+*plan*.md
+.beads/
+.worktrees/
+.pi/
+
+# Local credentials and connection configuration
+.env
+.env.*
+.son.toml
+.son/
+config.toml
+*.pem
+*.key
+
+# Build outputs and operating-system artifacts
+/son
+/son.exe
+/son-bin
+*.test
+coverage.out
+.DS_Store
+Thumbs.db
