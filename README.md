@@ -376,3 +376,7 @@ git push origin v0.1.0
 ```
 
 You can also trigger a release manually from the GitHub Actions **Release** workflow (`workflow_dispatch`).
+
+## License
+
+[Apache License 2.0](LICENSE). See [licensing scope and notices](LICENSING.md) and [branding](TRADEMARKS.md).
