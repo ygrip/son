@@ -14,6 +14,7 @@ config.toml
 *.key
 
 # Build outputs and operating-system artifacts
+/dist/
 /son
 /son.exe
 /son-bin

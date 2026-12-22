@@ -19,46 +19,75 @@ Son analyzes with project context; it does **not** limit scanner input to change
 
 ## Requirements
 
-- Go 1.25+ when building from source.
 - Git with a normal named branch, complete history, a merge base with target, no conflicts, no sparse checkout, and no submodules.
 - SonarQube branch- or pull-request-analysis access for the configured project.
 - A supported project runner:
-  - Maven: `./mvnw`, then `mvn` on `PATH`.
-  - Gradle: `./gradlew`, then `gradle` on `PATH`.
+  - Maven: `./mvnw` (`mvnw.cmd` on Windows), then `mvn` on `PATH`.
+  - Gradle: `./gradlew` (`gradlew.bat` on Windows), then `gradle` on `PATH`.
   - Generic: `sonar-scanner` on `PATH`, or `--scanner <path>`.
+- Go 1.25+ only when building from source (not required for prebuilt single-binary releases).
 
 For generic projects, Son needs `sonar-scanner` on `PATH` or `--scanner <path>`.
 
 ## Install
 
-Clone the repository before running an installer or building manually:
+Son ships as a self-contained static single binary for macOS (`amd64`, `arm64`), Linux (`amd64`, `arm64`), and Windows (`amd64`, `arm64`) via [GitHub Releases](https://github.com/ygrip/son/releases). No Go toolchain is required.
+
+### macOS and Linux (recommended)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ygrip/son/main/scripts/install.sh | sh
+```
+
+The installer detects your OS and architecture, downloads the release binary, verifies its SHA-256 checksum against `checksums.txt`, installs it to `$HOME/.local/bin/son`, and configures detected MCP clients and agent skills.
+
+Supported environment overrides:
+
+- `SON_VERSION=v0.1.0` — pin a specific release tag (defaults to `latest`).
+- `SON_INSTALL_BIN=/usr/local/bin` — change the install directory (defaults to `$HOME/.local/bin`).
+- `SON_NO_CONFIGURE=1` — skip automatic `son mcp install` and `son skill install`.
+
+### Windows (PowerShell)
+
+```powershell
+irm https://raw.githubusercontent.com/ygrip/son/main/scripts/install-windows.ps1 | iex
+```
+
+The installer downloads the matching `son-windows-<arch>.exe` release binary, verifies its SHA-256 checksum, installs it to `$HOME\.local\bin\son.exe`, adds that directory to your user `PATH`, and runs `son mcp install --client auto` and `son skill install`.
+
+When invoked locally (`.\scripts\install-windows.ps1`), it also supports `-Version v0.1.0`, `-InstallDir <path>`, `-NoConfigure`, `-NoProfileUpdate`, and `-FromSource`.
+
+### Download a binary manually
+
+Download the binary for your platform and `checksums.txt` from [GitHub Releases](https://github.com/ygrip/son/releases):
+
+- `son-darwin-arm64` / `son-darwin-amd64`
+- `son-linux-amd64` / `son-linux-arm64`
+- `son-windows-amd64.exe` / `son-windows-arm64.exe`
+
+Verify the checksum, mark it executable (macOS/Linux), and place it on your `PATH` as `son` (or `son.exe`):
+
+```bash
+shasum -a 256 -c checksums.txt --ignore-missing
+chmod +x son-darwin-arm64
+mv son-darwin-arm64 ~/.local/bin/son
+```
+
+### Install with Go or build from source
+
+```bash
+go install github.com/ygrip/son/cmd/son@latest
+```
+
+Or from a local checkout:
 
 ```bash
 git clone https://github.com/ygrip/son.git
 cd son
+go build -trimpath -ldflags="-s -w" -o son ./cmd/son
 ```
 
-### macOS
-
-```bash
-./scripts/install-macos.sh
-```
-
-The installer places a `son` wrapper in `$HOME/.local/bin` by default (override with `SON_INSTALL_BIN`). The wrapper loads Son connection environment before every command, so `son doctor` works even when installer ran as a child process. It deliberately does not persist a project key.
-
-### Windows
-
-```powershell
-.\scripts\install-windows.ps1
-```
-
-The installer checks for `sonar-scanner` and prints official manual installation steps when it is unavailable; no verified Windows package-manager identifier is assumed. It builds `cmd/son`, prompts for missing connection values, writes `$HOME\.son\env.ps1`, persists user-scoped connection values, and adds the env file to the PowerShell profile. Run `. $HOME\.son\env.ps1; son doctor` in the current PowerShell after install. It deliberately does not persist a project key. Use `-NoProfileUpdate` to skip profile modification.
-
-### Build manually
-
-```bash
-go install ./cmd/son
-```
+For the legacy macOS interactive `SONAR_*` environment-wrapper setup from source, run `./scripts/install-macos.sh`.
 
 ## Configuration
 
@@ -180,7 +209,7 @@ son rule search "<query>" [--language <lang>] [--org <name>] [--json]
 ## CLI
 
 ```bash
-son version
+son version # or: son --version
 son doctor
 son scan
 ```
@@ -210,6 +239,7 @@ Useful options:
 --mode auto|maven|gradle|generic
 --scanner <path>
 --no-build
+--ce-timeout <duration>           # Compute Engine wait timeout, e.g. 10m (default 5m)
 --output <path>                   # atomically store detailed ScanResult JSON
 --strict-lines
 --json
@@ -329,8 +359,20 @@ Query/security/profile/rule tools accept an empty `path` — they can run purely
 ## Development
 
 ```bash
-go test ./...
+go vet ./...
+go test -race ./...
 go build ./cmd/son
 ```
 
 Normal tests use no live Sonar service. The optional live-test harness remains disabled unless `SON_E2E=1` and its required Sonar environment is supplied.
+
+## Releases
+
+Pushing a semantic version tag triggers `.github/workflows/release.yml`, which runs `go vet` and `go test -race`, builds stripped static single binaries (`CGO_ENABLED=0`) for macOS, Linux, and Windows (`amd64` and `arm64`), generates `checksums.txt`, and publishes a GitHub Release:
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+You can also trigger a release manually from the GitHub Actions **Release** workflow (`workflow_dispatch`).

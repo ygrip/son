@@ -9,7 +9,7 @@ Do not run `son_scan` by default or before every push. Scan only when a fresh lo
 ## Preflight, then scan
 
 1. `son_doctor {path}` with the absolute repository path. Read `checks`; stop on a failed check and report it.
-2. Resolve the exact Sonar `projectKey` from repository configuration (`sonar-project.properties` `sonar.projectKey`, `SONAR_PROJECT_KEY`, build files) or Punakawan metadata. Do not infer it only from the directory name.
+2. Resolve the exact Sonar `projectKey` from repository configuration (`sonar-project.properties` `sonar.projectKey`, `SONAR_PROJECT_KEY`, build files) or project metadata. Do not infer it only from the directory name.
 3. Resolve `org` (below).
 4. If `son_doctor` reports that the explicitly resolved project does not exist, skip the scan. Never auto-register a Sonar project.
 5. `son_scan {path, target, projectKey, org}`: use the actual target branch and the same `path`, `projectKey`, `org` as the doctor call. For a PR add `pr` (requires `target`). Set `ceTimeout` (for example `10m`) only when the Compute Engine task is slow; `noBuild` skips the build step.

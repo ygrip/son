@@ -8,6 +8,7 @@ import (
 	"net"
 	"os"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/ygrip/son/internal/configstore"
@@ -20,6 +21,7 @@ type Server struct {
 	store      *configstore.Store
 	onShutdown func()
 	closing    chan struct{}
+	closeOnce  sync.Once
 }
 
 // Serve starts listening on endpoint (a Unix socket path, or a Windows named
@@ -42,13 +44,12 @@ func Serve(ctx context.Context, store *configstore.Store, endpoint string, onShu
 
 // Close stops accepting new connections and closes the listener.
 func (s *Server) Close() error {
-	select {
-	case <-s.closing:
-		return nil
-	default:
+	var err error
+	s.closeOnce.Do(func() {
 		close(s.closing)
-	}
-	return s.listener.Close()
+		err = s.listener.Close()
+	})
+	return err
 }
 
 func (s *Server) acceptLoop(ctx context.Context) {

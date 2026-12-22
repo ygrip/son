@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/ygrip/son/internal/config"
@@ -59,13 +60,13 @@ func Detect(root string, cfg config.Config) (AnalysisRunner, error) {
 	}
 	switch mode {
 	case domain.ModeMaven:
-		executable, err := resolveExecutable(preferLocal(root, "mvnw", "mvn"))
+		executable, err := resolveExecutable(preferLocal(root, "mvnw", "mvnw.cmd", "mvn"))
 		if err != nil {
 			return nil, unavailable(err)
 		}
 		return MavenRunner{executable}, nil
 	case domain.ModeGradle:
-		executable, err := resolveExecutable(preferLocal(root, "gradlew", "gradle"))
+		executable, err := resolveExecutable(preferLocal(root, "gradlew", "gradlew.bat", "gradle"))
 		if err != nil {
 			return nil, unavailable(err)
 		}
@@ -199,23 +200,36 @@ func unavailable(err error) error {
 	return errs.Wrap(errs.Build, "required analysis runner executable is unavailable", "Install required build tool or provide --scanner for generic mode.", err)
 }
 func exists(path string) bool { _, err := os.Stat(path); return err == nil }
-func preferLocal(root, local, fallback string) string {
+func preferLocal(root, unixLocal, windowsLocal, fallback string) string {
+	local := unixLocal
+	if runtime.GOOS == "windows" && windowsLocal != "" {
+		local = windowsLocal
+	}
 	path := filepath.Join(root, local)
-	if info, err := os.Stat(path); err == nil && !info.IsDir() && info.Mode()&0o111 != 0 {
+	if info, err := os.Stat(path); err == nil && isExecutableFile(info) {
 		return path
 	}
 	return fallback
 }
 func resolveExecutable(path string) (string, error) {
-	if strings.ContainsRune(path, os.PathSeparator) {
+	if strings.ContainsRune(path, os.PathSeparator) || strings.ContainsRune(path, '/') {
 		info, err := os.Stat(path)
 		if err != nil {
 			return "", err
 		}
-		if info.IsDir() || info.Mode()&0o111 == 0 {
+		if !isExecutableFile(info) {
 			return "", fmt.Errorf("%s is not executable", path)
 		}
 		return path, nil
 	}
 	return exec.LookPath(path)
+}
+func isExecutableFile(info os.FileInfo) bool {
+	if info.IsDir() {
+		return false
+	}
+	if runtime.GOOS == "windows" {
+		return true
+	}
+	return info.Mode()&0o111 != 0
 }

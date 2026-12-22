@@ -99,3 +99,19 @@ func TestGetRedactsTokenOnError(t *testing.T) {
 		t.Fatalf("token leaked in error: %q", err.Error())
 	}
 }
+
+func TestCloudRequestDoesNotMutateCallerQuery(t *testing.T) {
+	base, _ := url.Parse("https://sonarcloud.io")
+	tr := New(base, "token", domain.ProviderCloud, "ygrip")
+	query := url.Values{"component": {"demo"}}
+	req, err := tr.NewRequest(context.Background(), http.MethodGet, "api/issues/search", query, nil)
+	if err != nil {
+		t.Fatalf("NewRequest: %v", err)
+	}
+	if got := req.URL.Query().Get("organization"); got != "ygrip" {
+		t.Fatalf("request organization = %q, want ygrip", got)
+	}
+	if query.Has("organization") {
+		t.Fatalf("caller query map was mutated: %v", query)
+	}
+}

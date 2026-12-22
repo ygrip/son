@@ -58,7 +58,7 @@ func TestBundleBudgetsFrontmatterAndLinks(t *testing.T) {
 		"newCode",
 		"absolute repository `path`",
 		"never auto-register",
-		"build_wait",
+		"ci analysis stage finishes",
 		"never start `son mcp`",
 	} {
 		if !strings.Contains(all, strings.ToLower(required)) {

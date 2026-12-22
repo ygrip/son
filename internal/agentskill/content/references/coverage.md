@@ -18,7 +18,7 @@
 ## Refresh timing
 
 - Sonar updates only after the CI analysis stage finishes. A fix pushed to the PR is invisible to `son_overview` until that build completes.
-- Wait for the CI build with jendral `build_wait`, then re-query once. Never loop `sleep` plus `son_overview`.
+- Wait for the CI build to finish, then re-query once. Never loop `sleep` plus `son_overview`.
 - If the value did not change after the build completed, check that the Sonar stage actually ran and uploaded coverage; do not keep re-querying.
 
 ## Reporting

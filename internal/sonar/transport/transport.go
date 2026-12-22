@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"net/url"
@@ -68,7 +69,7 @@ func (t *Transport) Get(ctx context.Context, endpoint string, query url.Values) 
 			}
 			return nil, errs.Wrap(errs.API, "Sonar request failed", "Check the organization's URL and network connectivity.", err)
 		}
-		body, readErr := io.ReadAll(response.Body)
+		body, readErr := io.ReadAll(io.LimitReader(response.Body, 64<<20))
 		response.Body.Close()
 		if readErr != nil {
 			return nil, errs.Wrap(errs.API, "cannot read Sonar response", "Retry the request.", readErr)
@@ -106,17 +107,17 @@ func (t *Transport) PostForm(ctx context.Context, endpoint string, form url.Valu
 }
 
 // NewRequest builds an authenticated request against endpoint, injecting
-// the Cloud organization query parameter when applicable.
+// the Cloud organization query parameter when applicable without mutating
+// the caller's query map.
 func (t *Transport) NewRequest(ctx context.Context, method, endpoint string, query url.Values, body io.Reader) (*http.Request, error) {
-	if query == nil {
-		query = url.Values{}
-	}
-	if t.provider == domain.ProviderCloud && t.organization != "" && query.Get("organization") == "" {
-		query.Set("organization", t.organization)
+	cloned := make(url.Values, len(query)+1)
+	maps.Copy(cloned, query)
+	if t.provider == domain.ProviderCloud && t.organization != "" && cloned.Get("organization") == "" {
+		cloned.Set("organization", t.organization)
 	}
 	target := *t.base
 	target.Path = path.Join(t.base.Path, endpoint)
-	target.RawQuery = query.Encode()
+	target.RawQuery = cloned.Encode()
 	request, err := http.NewRequestWithContext(ctx, method, target.String(), body)
 	if err != nil {
 		return nil, errs.Wrap(errs.API, "cannot build Sonar request", "Check the organization's URL.", err)

@@ -81,7 +81,7 @@ quote() { printf "%s" "$1" | sed "s/'/'\\''/g"; }
 {
   printf "export SONAR_HOST_URL='%s'\n" "$(quote "$SONAR_HOST_URL")"
   printf "export SONAR_TOKEN='%s'\n" "$(quote "$SONAR_TOKEN")"
-  printf 'export PATH=%s:$PATH\n' "$(quote "$bin_dir")"
+  printf "export PATH='%s':\"\$PATH\"\n" "$(quote "$bin_dir")"
   if [ -n "${SONAR_ORGANIZATION:-}" ]; then
     printf "export SONAR_ORGANIZATION='%s'\n" "$(quote "$SONAR_ORGANIZATION")"
   fi
@@ -104,8 +104,8 @@ fi
 )
 {
   printf '%s\n' '#!/bin/sh'
-  printf '[ -f %s ] && . %s\n' "$(quote "$env_file")" "$(quote "$env_file")"
-  printf 'exec %s "$@"\n' "$(quote "$bin_dir/son-bin")"
+  printf "[ -f '%s' ] && . '%s'\n" "$(quote "$env_file")" "$(quote "$env_file")"
+  printf "exec '%s' \"\$@\"\n" "$(quote "$bin_dir/son-bin")"
 } >"$bin_dir/son"
 chmod 755 "$bin_dir/son"
 

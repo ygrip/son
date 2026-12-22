@@ -29,7 +29,7 @@ Use the Son MCP tools (`son_*`) to read Sonar state for a repository, PR, or bra
 | Local added ranges vs target | `son_diff` |
 | Fresh local analysis (rare) | `son_doctor`, then `son_scan` |
 
-Sonar refreshes only after the CI analysis stage finishes: re-query after the CI build completes (wait with jendral `build_wait`), not before.
+Sonar refreshes only after the CI analysis stage finishes: wait for the CI build to complete before re-querying, not before.
 
 ## Guardrails
 

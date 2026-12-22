@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 	"syscall"
 	"time"
@@ -25,7 +26,34 @@ import (
 	"github.com/ygrip/son/internal/report"
 )
 
-var Version = "dev"
+var (
+	Version = "dev"
+	Commit  = ""
+	Date    = ""
+)
+
+func versionString() string {
+	v := Version
+	if v == "" || v == "dev" {
+		if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" && info.Main.Version != "(devel)" {
+			v = info.Main.Version
+		}
+	}
+	if v == "" {
+		v = "dev"
+	}
+	var meta []string
+	if Commit != "" {
+		meta = append(meta, Commit)
+	}
+	if Date != "" {
+		meta = append(meta, Date)
+	}
+	if len(meta) == 0 {
+		return v
+	}
+	return fmt.Sprintf("%s (%s)", v, strings.Join(meta, ", "))
+}
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -38,8 +66,8 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		return 2
 	}
 	switch args[0] {
-	case "version":
-		fmt.Fprintln(stdout, Version)
+	case "version", "--version", "-v":
+		fmt.Fprintln(stdout, versionString())
 		return 0
 	case "scan":
 		return scan(ctx, args[1:], stdout, stderr)
